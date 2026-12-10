@@ -60,37 +60,33 @@ Failures → Telegram notification
 | Container | Trivy | high/critical |
 | DAST | OWASP ZAP baseline | high-risk alerts |
 | Reporting | GitHub Security tab (SARIF), job summaries | — |
-| Alerting | Telegram integraion | — |
+| Alerting | Telegram | — |
 
 ## Progress
 
-### Step 1: Repository & baseline
+### Step 1: Repo and baseline
 
-- Node.js (Express) service in `src/` with `GET /` and `GET /health`, and tests in `test/` using the built-in `node --test` runner
-- CI workflow (`.github/workflows/ci.yml`) runs `npm ci` and `npm test` on every pull request and on each push to `main`
-- Workflow permissions cut down to `contents: read`, and checkout doesn't keep the git credentials
-- Third-party actions pinned to full commit SHAs, not tags
-- `.github/CODEOWNERS`: every change needs the owner's review
-- `SECURITY.md`: vulnerabilities are reported privately, not as public issues
-- Repository published at https://github.com/romenkova/security_project
-- Branch protection on `main`:
-  - changes go in only through a pull request
-  - the `test` check must pass, and the branch must be up to date with `main`
-  - every PR conversation must be resolved before merging
-  - the rules apply to admins too
-  - force pushes and deleting the branch are blocked
+- `src/`: Express service with `GET /` and `GET /health`; tests in `test/` (`node --test`).
+- CI (`.github/workflows/ci.yml`) runs `npm ci` and `npm test` on every PR and push to `main`.
+- Read-only workflow permissions; checkout doesn't store the git token.
+- Actions pinned to commit SHAs, since a tag can be moved to point at different code.
+- `CODEOWNERS` requires the owners' review; `SECURITY.md` asks people to report vulnerabilities privately.
+- Repo: https://github.com/romenkova/security_project
 
-### Step 2: Code & dependency security
+### Step 2: Code and dependency checks
 
-- **Linting:** ESLint with `eslint-plugin-security` (`npm run lint`, `lint` job in CI)
-- **Dependency scanning:**
-  - the `audit` job runs `npm audit --audit-level=high` and fails on high/critical advisories
-  - Dependabot alerts and automatic security update PRs are on
-  - `.github/dependabot.yml` also schedules weekly version updates for npm packages and GitHub Actions
-- **Secret scanning:**
-  - Gitleaks scans the full git history on every PR and push (`gitleaks` job)
-  - GitHub secret scanning with push protection is on as well
-- **SAST:**
-  - CodeQL (`.github/workflows/codeql.yml`) runs with the `security-extended` query suite on PRs, on pushes to `main` and weekly
-  - its results appear in the repository's Security tab
-- **Code quality:** SonarCloud (`.github/workflows/sonarcloud.yml`) waits for the quality gate and fails if it doesn't pass
+- **ESLint** with `eslint-plugin-security` (`npm run lint`).
+- **npm audit** fails on high/critical advisories.
+- **Gitleaks** scans the full git history, since removed secrets stay in it. GitHub secret scanning and push protection are also on.
+- **CodeQL** (`security-extended` queries) runs on PRs, on pushes to `main` and weekly. Findings go to the Security tab.
+- **SonarCloud** fails if the quality gate doesn't pass. It's skipped until `SONAR_TOKEN` is set.
+- **Dependabot** (`.github/dependabot.yml`) opens weekly update PRs for npm packages and GitHub Actions.
+
+### Step 3: Containers
+
+- **Multi-stage Dockerfile:** dependencies are installed in `node:22-alpine` with `--omit=dev --ignore-scripts`.
+- **Distroless runtime:** `distroless/nodejs22` has no shell or package manager, and runs as a non-root user.
+- **Pinned base images:** both are pinned by digest.
+- **`.dockerignore`:** excludes `.git`, tests, `.env` files and docs.
+- **Hadolint** lints the Dockerfile and fails on warnings.
+- **Trivy** scans the image and fails on fixable high/critical vulnerabilities. It also uploads a CycloneDX SBOM as an artifact.
