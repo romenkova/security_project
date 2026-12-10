@@ -90,3 +90,14 @@ Failures → Telegram notification
 - **`.dockerignore`:** excludes `.git`, tests, `.env` files and docs.
 - **Hadolint** lints the Dockerfile and fails on warnings.
 - **Trivy** scans the image and fails on fixable high/critical vulnerabilities. It also uploads a CycloneDX SBOM as an artifact.
+
+### Step 4: Dynamic testing
+
+- **DAST workflow** (`.github/workflows/dast.yml`): builds the image, starts the container and waits for `/health`.
+- **OWASP ZAP baseline** scans the running app and fails on any alert.
+- **Security headers** via `helmet`: CSP, `X-Content-Type-Options`, `X-Frame-Options: DENY`, HSTS, COOP/CORP/COEP. `X-Powered-By` is removed.
+- **Strict CSP:** the app serves no HTML, so everything is `'none'` (`default-src`, `base-uri`, `form-action`, `frame-ancestors`).
+- **Custom 404 and error handlers**, since Express's defaults overwrite the CSP header.
+- **`.zap/rules.tsv`** ignores ZAP rule 10049 (Non-Storable Content), which is informational and caused by our own `no-store`.
+- **Extra headers:** `Permissions-Policy` disables camera, microphone and geolocation; `Cache-Control: no-store`.
+- A test checks that the headers are present.

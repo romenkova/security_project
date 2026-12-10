@@ -1,0 +1,36 @@
+name: DAST
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and start the app
+        run: |
+          docker build -t security-project:dast .
+          docker run -d --name app -p 3000:3000 security-project:dast
+      - name: Wait for the app
+        run: |
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:3000/health && exit 0
+            sleep 1
+          done
+          docker logs app
+          exit 1
+      - name: OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: http://localhost:3000
+          rules_file_name: .zap/rules.tsv
+          fail_action: true
+          allow_issue_writing: false
