@@ -23,6 +23,52 @@ Your tasks are:
 
 ---
 
-*Prof. Dr. Rand Kouatly, EU University of Applied Science, Summer 26*
+## Architecture
 
-*Software Security Final Exam Project*
+```
+PR opened
+  │
+  ├─ Lint (ESLint + security plugin, Hadolint)
+  ├─ Unit tests (node --test)
+  ├─ Secret scan (Gitleaks)
+  ├─ Dependency scan (npm audit, Dependabot)
+  ├─ SAST (CodeQL, SonarCloud quality gate)
+  ├─ Build Docker image
+  ├─ Container scan (Trivy)
+  └─ DAST (OWASP ZAP baseline against running container)
+        │
+   all checks pass + review approved
+        │
+     merge to main
+        │
+   Deploy (manual approval via GitHub Environments)
+
+Findings → SARIF → GitHub Security tab
+Failures → Telegram notification
+```
+
+## Tool stack
+
+| Concern | Tool | Fails build on |
+|---|---|---|
+| Linting | ESLint + `eslint-plugin-security` | errors |
+| Dockerfile lint | Hadolint | warnings+ |
+| Unit tests | `node --test` | any failure |
+| Secrets | Gitleaks, GitHub push protection | any finding |
+| Dependencies | `npm audit`, Dependabot | high/critical |
+| SAST | CodeQL, SonarCloud | new alerts / quality gate |
+| Container | Trivy | high/critical |
+| DAST | OWASP ZAP baseline | high-risk alerts |
+| Reporting | GitHub Security tab (SARIF), job summaries | — |
+| Alerting | Telegram integraion | — |
+
+## Progress
+
+### Step 1: Repository & baseline
+
+- Node.js (Express) service in `src/` with `GET /` and `GET /health`, and tests in `test/` using the built-in `node --test` runner
+- CI workflow (`.github/workflows/ci.yml`) runs `npm ci` and `npm test` on every pull request and on each push to `main`
+- Workflow permissions cut down to `contents: read`, and checkout doesn't keep the git credentials
+- Third-party actions pinned to full commit SHAs, not tags
+- `.github/CODEOWNERS`: every change needs the owner's review
+- `SECURITY.md`: vulnerabilities are reported privately, not as public issues
