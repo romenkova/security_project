@@ -1,0 +1,51 @@
+name: PR Report
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: pr-report-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      pull-requests: write
+      security-events: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Wait for the other workflows to finish
+        run: |
+          workflows='["CI","CodeQL","Container","DAST","SonarCloud"]'
+          while true; do
+            done_count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
+              --jq "[.workflow_runs[] | select(.name as \$n | $workflows | index(\$n)) | select(.status == \"completed\")] | map(.name) | unique | length")
+            echo "Finished: $done_count/5"
+            [ "$done_count" = 5 ] && break
+            sleep 15
+          done
+          # Code scanning needs a moment to process the uploaded SARIF.
+          sleep 30
+      - name: Download reports
+        run: |
+          mkdir -p reports
+          for name in npm-audit zap_scan; do
+            for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$HEAD_SHA&event=pull_request" --jq '.workflow_runs[].id'); do
+              gh run download "$id" -R "$GITHUB_REPOSITORY" -n "$name" -D "reports/$name" 2>/dev/null && break
+            done
+          done
+      - name: Update PR description
+        run: node .github/scripts/pr-report.js reports

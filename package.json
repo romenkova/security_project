@@ -6,7 +6,7 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings=0",
     "test": "node --test"
   },
   "engines": {
