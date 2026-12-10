@@ -3,13 +3,13 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
 
-# Distroless: no shell or npm in the final image, runs as uid 65532.
+# INTENTIONALLY INSECURE: runs as root.
 FROM gcr.io/distroless/nodejs22-debian13:nonroot@sha256:985b7a195968208e02e7af9713e0941b395b71a0cc861f218991076a73a28533
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
-USER nonroot
+USER root
 EXPOSE 3000
 CMD ["src/server.js"]
