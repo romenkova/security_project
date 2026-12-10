@@ -72,3 +72,25 @@ Failures → Telegram notification
 - Third-party actions pinned to full commit SHAs, not tags
 - `.github/CODEOWNERS`: every change needs the owner's review
 - `SECURITY.md`: vulnerabilities are reported privately, not as public issues
+- Repository published at https://github.com/romenkova/security_project
+- Branch protection on `main`:
+  - changes go in only through a pull request
+  - the `test` check must pass, and the branch must be up to date with `main`
+  - every PR conversation must be resolved before merging
+  - the rules apply to admins too
+  - force pushes and deleting the branch are blocked
+
+### Step 2: Code & dependency security
+
+- **Linting:** ESLint with `eslint-plugin-security` (`npm run lint`, `lint` job in CI)
+- **Dependency scanning:**
+  - the `audit` job runs `npm audit --audit-level=high` and fails on high/critical advisories
+  - Dependabot alerts and automatic security update PRs are on
+  - `.github/dependabot.yml` also schedules weekly version updates for npm packages and GitHub Actions
+- **Secret scanning:**
+  - Gitleaks scans the full git history on every PR and push (`gitleaks` job)
+  - GitHub secret scanning with push protection is on as well
+- **SAST:**
+  - CodeQL (`.github/workflows/codeql.yml`) runs with the `security-extended` query suite on PRs, on pushes to `main` and weekly
+  - its results appear in the repository's Security tab
+- **Code quality:** SonarCloud (`.github/workflows/sonarcloud.yml`) waits for the quality gate and fails if it doesn't pass
