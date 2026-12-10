@@ -79,7 +79,7 @@ Failures → Telegram notification
 - **npm audit** fails on high/critical advisories.
 - **Gitleaks** scans the full git history, since removed secrets stay in it. GitHub secret scanning and push protection are also on.
 - **CodeQL** (`security-extended` queries) runs on PRs, on pushes to `main` and weekly. Findings go to the Security tab.
-- **SonarCloud** fails if the quality gate doesn't pass. It's skipped until `SONAR_TOKEN` is set.
+- **SonarCloud** fails if the quality gate doesn't pass 
 - **Dependabot** (`.github/dependabot.yml`) opens weekly update PRs for npm packages and GitHub Actions.
 
 ### Step 3: Containers
@@ -108,3 +108,16 @@ Failures → Telegram notification
 - **Trivy:** the report includes every severity; the gate still fails only on fixable high/critical.
 - **Artifacts:** the ZAP HTML/JSON report and the SBOM are saved with each run.
 - **Telegram** (`.github/workflows/notify.yml`): a message with the workflow name, branch and run link whenever CI, CodeQL, Container, DAST or SonarCloud fails.
+
+### Step 6: Validation
+
+A deliberately insecure PR, never merged, to prove the pipeline catches real problems:
+
+| Planted issue | Caught by |
+|---|---|
+| Hardcoded API key (fake) | Gitleaks ❌ |
+| `lodash@4.17.4` (critical: prototype pollution, command injection) | npm audit ❌, Trivy ❌ |
+| Container runs as root | Hadolint ❌ (DL3002) |
+| Command injection in `GET /ping` (`exec` with user input) | CodeQL ❌ (critical `js/command-line-injection`, plus high `js/missing-rate-limiting`) |
+| Prototype pollution in `POST /settings` (`_.merge` on request body) | CodeQL ❌ (medium `js/prototype-pollution`) |
+
