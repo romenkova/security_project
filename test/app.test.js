@@ -25,3 +25,14 @@ test('GET / returns greeting', async () => {
   assert.equal(res.status, 200);
   assert.match(await res.text(), /Hello/);
 });
+
+test('responses carry security headers', async () => {
+  const res = await fetch(`${baseUrl}/`);
+  assert.ok(res.headers.get('content-security-policy'));
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
+  assert.equal(res.headers.get('cross-origin-embedder-policy'), 'require-corp');
+  assert.ok(res.headers.get('permissions-policy'));
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal(res.headers.get('x-powered-by'), null);
+});
