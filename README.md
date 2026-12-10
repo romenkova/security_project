@@ -108,6 +108,11 @@ Failures → Telegram notification
 - **Trivy:** the report includes every severity; the gate still fails only on fixable high/critical.
 - **Artifacts:** the ZAP HTML/JSON report and the SBOM are saved with each run.
 - **Telegram** (`.github/workflows/notify.yml`): a message with the workflow name, branch and run link whenever CI, CodeQL, Container, DAST or SonarCloud fails.
+- **PR security report** (`.github/workflows/pr-report.yml`): once all the other workflows on a PR have finished, the PR description gets a report section with:
+  - every check's result
+  - open code scanning alerts per tool and severity
+  - `npm audit` counts
+  - ZAP alerts
 
 ### Step 6: Validation
 
@@ -120,4 +125,3 @@ A deliberately insecure PR, never merged, to prove the pipeline catches real pro
 | Container runs as root | Hadolint ❌ (DL3002) |
 | Command injection in `GET /ping` (`exec` with user input) | CodeQL ❌ (critical `js/command-line-injection`, plus high `js/missing-rate-limiting`) |
 | Prototype pollution in `POST /settings` (`_.merge` on request body) | CodeQL ❌ (medium `js/prototype-pollution`) |
-
