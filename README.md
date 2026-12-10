@@ -101,3 +101,10 @@ Failures → Telegram notification
 - **`.zap/rules.tsv`** ignores ZAP rule 10049 (Non-Storable Content), which is informational and caused by our own `no-store`.
 - **Extra headers:** `Permissions-Policy` disables camera, microphone and geolocation; `Cache-Control: no-store`.
 - A test checks that the headers are present.
+
+### Step 5: Alerting and reporting
+
+- **Security tab:** CodeQL, Trivy and Hadolint findings go to GitHub's Security tab as SARIF.
+- **Trivy:** the report includes every severity; the gate still fails only on fixable high/critical.
+- **Artifacts:** the ZAP HTML/JSON report and the SBOM are saved with each run.
+- **Telegram** (`.github/workflows/notify.yml`): a message with the workflow name, branch and run link whenever CI, CodeQL, Container, DAST or SonarCloud fails.
