@@ -28,11 +28,18 @@ test('GET / returns greeting', async () => {
 
 test('responses carry security headers', async () => {
   const res = await fetch(`${baseUrl}/`);
-  assert.ok(res.headers.get('content-security-policy'));
+  assert.equal(res.headers.get('content-security-policy'), "default-src 'none';base-uri 'none';form-action 'none';frame-ancestors 'none'");
   assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
-  assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
   assert.equal(res.headers.get('cross-origin-embedder-policy'), 'require-corp');
   assert.ok(res.headers.get('permissions-policy'));
   assert.equal(res.headers.get('cache-control'), 'no-store');
   assert.equal(res.headers.get('x-powered-by'), null);
+});
+
+test('unknown routes return JSON 404 and keep the CSP', async () => {
+  const res = await fetch(`${baseUrl}/robots.txt`);
+  assert.equal(res.status, 404);
+  assert.deepEqual(await res.json(), { error: 'Not found' });
+  assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'none'/);
 });
