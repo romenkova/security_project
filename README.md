@@ -72,7 +72,7 @@ Failures → Telegram notification
 - Third-party actions pinned to full commit SHAs, not tags
 - `.github/CODEOWNERS`: every change needs the owner's review
 - `SECURITY.md`: vulnerabilities are reported privately, not as public issues
-- Repository published at https://github.com/romenkova/security_proj
+- Repository published at https://github.com/romenkova/security_project
 - Branch protection on `main`:
   - changes go in only through a pull request
   - the `test` check must pass, and the branch must be up to date with `main`
